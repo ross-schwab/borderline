@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Borderline</title>
+<meta name="description" content="Ten countries a day. Find each one on the map, then see how your friends did.">
+<meta property="og:title" content="Borderline">
+<meta property="og:description" content="Ten countries a day. Find each one on the map, then see how your friends did.">
 <meta name="theme-color" content="#0d343d">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -20,7 +23,7 @@
 :root{
   --sea:#0d343d; --sea2:#144650; --sea3:#22606c; --land:#ecdfbc; --ctx:#1b4f5a; --ink:#0a262d;
   --text:#f4efe1; --muted:#9dc0c1; --sun:#ffb72b;
-  --g1:#4fc37f; --g2:#b9d45a; --g3:#e8843c; --g4:#d8475f; --p-ross:#b7a6ff; --p-julia:#6fe3cf;
+  --g1:#4fc37f; --g2:#b9d45a; --g3:#e8843c; --g4:#d8475f;
   --display:"Bricolage Grotesque","Avenir Next Condensed","Arial Narrow",system-ui,sans-serif;
   --body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   color-scheme:dark;
@@ -44,17 +47,14 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .word{font:800 30px/1 var(--display);letter-spacing:-.02em;margin:0}
 .word span{border-bottom:3px dashed var(--sun);padding-bottom:1px}
-.seg{display:flex;background:var(--sea2);border:1px solid var(--sea3);border-radius:999px;padding:3px}
-.seg button{padding:7px 14px;border-radius:999px;font-weight:600;font-size:14px;color:var(--muted);display:flex;align-items:center;gap:7px}
-.seg button i{width:9px;height:9px;border-radius:50%;background:currentColor}
-.seg button[aria-pressed="true"]{background:var(--text);color:var(--ink)}
-.seg button[data-p="ross"] i{background:var(--p-ross)} .seg button[data-p="julia"] i{background:var(--p-julia)}
+.me{display:flex;align-items:center;gap:8px;min-width:0;background:var(--sea2);border:1px solid var(--sea3);border-radius:999px;padding:9px 14px;font-weight:600;font-size:14px}
+.me i{flex:none;width:9px;height:9px;border-radius:50%} .me b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .me span{color:var(--muted);font-weight:500}
 </style>
 <main id="home">
  <div class="col">
   <header class="top">
    <h1 class="word">Border<span>line</span></h1>
-   <div class="seg" role="group" aria-label="Who is playing" id="seg"></div>
+   <button class="me" id="btnMe"><i id="meDot"></i><b id="meName"></b><span>Switch</span></button>
   </header>
   <style>
   .notice{margin:-8px 0;padding:12px 14px;border-radius:14px;background:var(--sun);color:var(--ink);font-weight:600;font-size:15px;width:100%;text-align:left}
@@ -73,7 +73,8 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
   .eyebrow{font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--sun);margin:0}
   .prow{display:flex;justify-content:space-between;gap:10px;font-size:15px}
   .prow b{font-weight:600;display:flex;align-items:center;gap:8px}
-  .prow b i{width:9px;height:9px;border-radius:50%}
+  .prow b i{flex:none;width:9px;height:9px;border-radius:50%}
+  .prow+.prow{margin-top:4px} .prow b em{font-style:normal;color:var(--muted);min-width:1.1em} .unranked .prow b em{display:none}
   .prow span{color:var(--muted)} .prow span.has{color:var(--text);font-weight:600}
   .btn{display:block;width:100%;padding:15px 16px;border-radius:14px;font-weight:700;font-size:17px;text-align:center}
   .btn.go{background:var(--sun);color:var(--ink)} .btn.go:active{transform:translateY(1px)}
@@ -89,8 +90,8 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
     <p class="eyebrow" id="todayLabel">Today's 10</p>
     <div id="todayRows"></div>
     <button class="btn go" id="btnDuel">Play today's 10</button>
-    <p class="note" id="duelNote">Same ten countries on both phones. Three guesses each.</p>
-    <button class="btn alt" id="btnSend" hidden>Send today's result</button>
+    <p class="note" id="duelNote">Everyone gets the same ten countries. Three guesses each.</p>
+    <button class="btn alt" id="btnSend" hidden>Share today's result</button>
     <div class="two"><button class="btn alt" id="btnRun">Full run</button><button class="btn alt" id="btnExplore">Explore the map</button></div>
    </div>
   </section>
@@ -101,6 +102,14 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
   .tally div{display:flex;flex-direction:column;gap:2px} .tally div:last-child{text-align:right}
   .tally b{font:800 46px/1 var(--display)} .tally small{font-size:13px;color:var(--muted)}
   .tally em{font:500 22px/1 var(--display);color:var(--muted);font-style:normal}
+  .tally+.hist{margin-top:10px}
+  .stand{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+  .stand button{width:100%;text-align:left;display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:2px 8px;padding:10px 14px;border-radius:14px;border:1px solid var(--sea3)}
+  .stand button[aria-pressed="true"]{background:var(--sea2);border-color:var(--text)}
+  .stand .rk{color:var(--muted);font-weight:600} .stand .nm{font-weight:700;display:flex;align-items:center;gap:8px;min-width:0}
+  .stand .nm i{flex:none;width:9px;height:9px;border-radius:50%} .stand .wn{font:800 24px/1 var(--display);text-align:right}
+  .stand small{grid-column:2;font-size:13px;color:var(--muted)} .stand small.r{grid-column:3;text-align:right}
+  #standNote{margin:10px 0 0}
   .hist{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column}
   .hist li{display:grid;grid-template-columns:1fr auto;gap:8px;padding:9px 2px;border-bottom:1px solid var(--sea2);font-size:14px}
   .hist li span:first-child{color:var(--muted)} .hist .w{font-weight:700}
@@ -114,11 +123,20 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
   .foot{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:10px}
   .foot p{margin:0} .link{color:var(--text);text-decoration:underline;text-underline-offset:3px;font-size:13px;text-align:left}
   </style>
+  <section class="sec" aria-labelledby="standH" id="standSec" hidden>
+   <h3 id="standH">Standings</h3>
+   <ol class="stand" id="stand"></ol>
+   <p class="note" id="standNote">Tap a player to see your head to head.</p>
+  </section>
+
   <section class="sec" aria-labelledby="h2h">
    <h3 id="h2h">Head to head</h3>
-   <div class="tally"><div><b class="num" id="winsA">0</b><small id="nameA">Ross</small></div><em>daily wins</em><div><b class="num" id="winsB">0</b><small id="nameB">Julia</small></div></div>
-   <ul class="hist" id="hist"></ul>
-   <p class="note" id="histEmpty">No finished days yet. A day counts once both results are on this phone.</p>
+   <div id="h2hBox">
+    <div class="tally"><div><b class="num" id="winsA">0</b><small id="nameA"></small></div><em>days won</em><div><b class="num" id="winsB">0</b><small id="nameB"></small></div></div>
+    <ul class="hist" id="hist"></ul>
+   </div>
+   <p class="note" id="histEmpty"></p>
+   <button class="btn alt" id="btnInvite" style="margin-top:12px" hidden>Invite a friend</button>
    <style>
    .paste{margin-top:16px;display:flex;flex-direction:column;gap:8px}
    .paste label{font-size:13px;color:var(--muted)}
@@ -128,7 +146,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
    .paste .btn{width:auto;padding:12px 18px}
    </style>
    <div class="paste">
-    <label for="pasteBox">Got a result by text? Tap the link in it, or paste the whole message here.</label>
+    <label for="pasteBox">Got a result by text? Tap the link in it, or paste the whole message here. One link brings in everyone it knows about.</label>
     <div><input id="pasteBox" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste the message"><button class="btn alt" id="btnPaste">Add</button></div>
     <p class="note" id="pasteMsg" hidden role="status"></p>
    </div>
@@ -224,7 +242,7 @@ pre.share{margin:0;padding:12px;border-radius:12px;background:var(--ink);font:14
    <div class="sq" id="dSq"></div>
    <p class="verdict" id="dVerdict"></p>
    <div id="dStudyWrap"><p class="eyebrow" style="margin-bottom:8px">Worth another look</p><div class="study" id="dStudy"></div></div>
-   <button class="btn go" id="dSend" hidden>Send result</button>
+   <button class="btn go" id="dSend" hidden>Share your result</button>
    <div class="two"><button class="btn alt" id="dHome">Scoreboard</button><button class="btn alt" id="dAgain">Play 10 more</button></div>
    <pre class="share" id="dShare" hidden></pre>
   </div>
@@ -233,18 +251,35 @@ pre.share{margin:0;padding:12px;border-radius:12px;background:var(--ink);font:14
 
 <!-- ============ WHO ============ -->
 <style>
-#who{position:fixed;inset:0;z-index:9;background:var(--sea);display:grid;place-items:center;padding:24px}
-#who div{max-width:360px;width:100%;display:flex;flex-direction:column;gap:14px}
-#who h2{font:800 38px/1 var(--display);letter-spacing:-.03em;margin:0 0 6px;text-wrap:balance}
-#who p{margin:0 0 6px;color:var(--muted)}
-#who button{padding:18px;border-radius:16px;font:800 24px/1 var(--display);color:var(--ink)}
+#who{position:fixed;inset:0;z-index:9;background:radial-gradient(120% 60% at 50% 0%,#17525e 0%,var(--sea) 62%);overflow-y:auto;display:grid;place-items:center;padding:24px}
+#who .wcol{max-width:360px;width:100%;display:flex;flex-direction:column;gap:14px}
+#who h2{font:800 38px/1 var(--display);letter-spacing:-.03em;margin:6px 0 0;text-wrap:balance}
+#who p{margin:0;color:var(--muted)}
+#who .wnews{color:var(--ink);background:var(--sun);font-weight:600;font-size:15px;padding:12px 14px;border-radius:14px}
+#who form{display:flex;flex-direction:column;gap:10px} #who label{font-weight:600;font-size:15px}
+#who input{width:100%;padding:15px;border-radius:14px;border:1.5px solid var(--sea3);background:var(--sea2);color:var(--text);font:600 20px var(--body)}
+#who input:focus-visible{outline:3px solid var(--sun);outline-offset:1px}
+#who input::placeholder,.paste input::placeholder{color:var(--muted);opacity:.8}
+#who #whoMsg{color:var(--text);font-size:15px}
+#whoList{display:flex;flex-wrap:wrap;gap:8px}
+#whoList button{flex:1 1 40%;padding:15px;border-radius:14px;font:800 20px/1 var(--display);color:var(--ink);overflow:hidden;text-overflow:ellipsis}
 </style>
-<section id="who" hidden>
- <div>
-  <h2>Whose phone is this?</h2>
-  <p>Scores are kept under your name. You can switch any time from the top of the home screen.</p>
-  <button data-p="ross" style="background:var(--p-ross)">Ross</button>
-  <button data-p="julia" style="background:var(--p-julia)">Julia</button>
+<section id="who" role="dialog" aria-modal="true" aria-labelledby="whoH" hidden>
+ <div class="wcol">
+  <p class="word" style="color:var(--text)">Border<span>line</span></p>
+  <p class="wnews" id="whoNews" hidden></p>
+  <h2 id="whoH">Who is playing?</h2>
+  <p>Ten countries a day, the same ten for everyone. Find each one on the map.</p>
+  <form id="whoForm" autocomplete="off">
+   <label for="whoName">Your name</label>
+   <input id="whoName" type="text" maxlength="16" autocomplete="given-name" autocapitalize="words" spellcheck="false" enterkeyhint="go" placeholder="What your friends call you">
+   <p id="whoMsg" role="status" hidden></p>
+   <button class="btn go" id="whoGo" type="submit">Start playing</button>
+   <button class="btn alt" id="whoYes" type="button" hidden></button>
+  </form>
+  <p id="whoOr">Or tap your name</p>
+  <div id="whoList"></div>
+  <button class="link" id="whoBack" hidden>Back to the game</button>
  </div>
 </section>
 
@@ -266,8 +301,7 @@ const SETS=[
  {key:"oceania",title:"Oceania",h:829,n:14}
 ];
 const SET=Object.fromEntries(SETS.map(s=>[s.key,s]));
-const PLAYERS=[{id:"ross",name:"Ross"},{id:"julia",name:"Julia"}];
-const NAME=Object.fromEntries(PLAYERS.map(p=>[p.id,p.name]));
+const REGULARS={ross:"Ross",julia:"Julia"}; // these two get a button on the opening screen; everyone else types a name
 const W=1000, DUEL_N=10, UNLOCK_PCT=80, MAX_K=24;
 const reduceMotion=matchMedia("(prefers-reduced-motion:reduce)").matches;
 
@@ -292,11 +326,40 @@ function shuffle(arr,rnd){rnd=rnd||Math.random;const a=arr.slice();for(let i=a.l
 
 /* ---------- this phone's copy of the scores ---------- */
 const LS="borderline.v1";
-const store={me:null,duels:{},progress:{},live:{},peer:{},unlockAll:false,tips:0};
+const store={me:null,mine:[],players:{},rival:null,duels:{},progress:{},live:{},peer:{},unlockAll:false,tips:0};
 try{const s=JSON.parse(localStorage.getItem(LS)||"null");if(s&&typeof s==="object")Object.assign(store,s)}catch(e){}
-for(const k of ["duels","progress","live","peer"])if(!store[k]||typeof store[k]!=="object")store[k]={};
-if(!NAME[store.me])store.me=null;
+for(const k of ["players","duels","progress","live","peer"])if(!store[k]||typeof store[k]!=="object")store[k]={};
+if(!Array.isArray(store.mine))store.mine=[];
 function save(){try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){}}
+
+/* ---------- players ---------- */
+// A player is their name. The id is the name boiled down to a-z and 0-9, so the same person gets the same id on every
+// phone with no accounts. Two friends who share a name must tell themselves apart; the opening screen asks for that.
+const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const tidyName=s=>[...String(s==null?"":s).normalize("NFC").replace(/[\u2018\u2019]/g,"'").replace(/[^\p{L}\p{M}\p{N} .'-]/gu,"").replace(/ +/g," ").trim()].slice(0,16).join("").trim();
+function idOf(name){
+  const id=[...tidyName(name).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()].map(c=>/[a-z0-9]/.test(c)?c:/[\p{L}\p{M}\p{N}]/u.test(c)?"u"+c.codePointAt(0).toString(16):"").join("");
+  return id==="constructor"?"constructor0":id; // the one id that every plain object already answers to
+}
+const nameOf=p=>own(REGULARS,p)?REGULARS[p]:own(store.players,p)?store.players[p]:null;
+function learn(name){const id=idOf(name);if(id&&!nameOf(id))store.players[id]=tidyName(name);return id}
+for(const k of Object.keys(store.players))if(idOf(store.players[k])!==k)delete store.players[k];
+if(!nameOf(store.me))store.me=null;
+if(store.me&&!store.mine.includes(store.me))store.mine.push(store.me);
+function roster(){ // everyone with a result here, plus whoever is holding the phone
+  const ids=new Set();
+  if(store.me)ids.add(store.me);
+  if(own(REGULARS,store.me))for(const p of Object.keys(REGULARS))ids.add(p);
+  for(const d of allDuels())if(nameOf(d.p))ids.add(d.p);
+  return[...ids];
+}
+// Kept clear of the green to red of the results and the yellow of the next step.
+const HUES=["#ff9ecb","#7cc4ff","#e6d3ff","#a8f0ff","#ffc9b0","#c7cdfb","#f3b6e6","#9fd8d0","#d9e4ea"];
+function colorOf(p){
+  if(p==="ross")return"#b7a6ff";
+  if(p==="julia")return"#6fe3cf";
+  const i=Object.keys(store.players).indexOf(p);return HUES[(i<0?0:i)%HUES.length];
+}
 
 /* ---------- shared scoreboard ---------- */
 const remote={duels:{},progress:{},unlockAll:false};
@@ -307,17 +370,19 @@ const chains={},pushed={};
 function clean(col,id,v){
   if(!v||typeof v!=="object")return null;
   const p=String(v.p||""),c=String(v.c||"");
-  if(!NAME[p]||!SET[c])return null;
+  if(!p||!own(SET,c))return null;
+  const n=own(REGULARS,p)?REGULARS[p]:tidyName(v.n);
+  if(idOf(n)!==p)return null;
   if(col==="duels"){
     const d=String(v.d||"");
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||id!==d+"_"+c+"_"+p)return null;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!Date.parse(d)||id!==d+"_"+c+"_"+p)return null;
     const tries=Array.isArray(v.tries)?v.tries.slice(0,DUEL_N).map(n=>[1,2,3,4].includes(n)?n:4):[];
-    return{p,c,d,score:clampInt(v.score,0,3*DUEL_N),secs:clampInt(v.secs,0,86400),tries,t:Number(v.t)||0};
+    return{p,n,c,d,score:clampInt(v.score,0,3*DUEL_N),secs:clampInt(v.secs,0,86400),tries,t:Number(v.t)||0};
   }
   if(id!==p+"_"+c)return null;
   const last={};
   if(v.last&&typeof v.last==="object")for(const k of Object.keys(v.last))if(/^[A-Z]{3}$/.test(k)&&[1,2,3,4].includes(v.last[k]))last[k]=v.last[k];
-  return{p,c,last,best:clampInt(v.best,0,100),bestSecs:clampInt(v.bestSecs,0,86400),t:Number(v.t)||0};
+  return{p,n,c,last,best:clampInt(v.best,0,100),bestSecs:clampInt(v.bestSecs,0,86400),t:Number(v.t)||0};
 }
 function pushDoc(col,id,data){
   if(!db||sync.state==="readonly")return;
@@ -342,7 +407,7 @@ function reconcile(col){
 function onCol(col){
   return snap=>{
     const m={};
-    for(const d of snap.docs){const v=clean(col,d.id,d.data());if(v)m[d.id]=v}
+    for(const d of snap.docs){const v=clean(col,d.id,d.data());if(v){learn(v.n);m[d.id]=v}}
     remote[col]=m;
     if(!snap.metadata.fromCache){
       sync.confirmed[col]=true;
@@ -394,70 +459,121 @@ function progOf(p,c){
   const id=p+"_"+c,a=store.progress[id],b=remote.progress[id];
   const d=a&&b?((b.t||0)>(a.t||0)?b:a):(a||b||null);
   // The other player's numbers arrive inside the results they send.
-  const pe=p!==store.me&&store.peer[p]&&store.peer[p][c];
+  const pe=p!==store.me&&own(store.peer,p)&&store.peer[p][c];
   if(pe&&(!d||!Object.keys(d.last).length))return{p,c,last:{},kn:pe.k,best:pe.b,bestSecs:0,t:0};
   return d;
 }
 function myProg(c){
   const id=store.me+"_"+c,cur=progOf(store.me,c);
   const d=cur?clone(cur):{p:store.me,c,last:{},best:0,bestSecs:0,t:0};
+  d.n=nameOf(store.me);
   store.progress[id]=d;return d;
 }
 const knownCount=pr=>!pr?0:pr.kn!=null?pr.kn:Object.values(pr.last).filter(v=>v===1).length;
 function unlocked(i){
   if(i===0||store.unlockAll||remote.unlockAll)return true;
+  if(allDuels().some(d=>d.c===SETS[i].key))return true; // someone here has played it, so everyone can answer
   const prev=SETS[i-1].key;
-  return unlocked(i-1)&&PLAYERS.some(p=>{const pr=progOf(p.id,prev);return pr&&pr.best>=UNLOCK_PCT});
+  return unlocked(i-1)&&players().some(p=>{const pr=progOf(p,prev);return pr&&pr.best>=UNLOCK_PCT});
 }
+function players(){return[...new Set([...Object.keys(REGULARS),...Object.keys(store.players)])]}
+// One entry per day and continent, with its results ranked: score first, then time.
+const better=(a,b)=>b.score-a.score||a.secs-b.secs;
+const level=(a,b)=>a.score===b.score&&a.secs===b.secs;
 function matchups(){
   const by={};
-  for(const d of allDuels()){const k=d.d+"_"+d.c;(by[k]=by[k]||{d:d.d,c:d.c})[d.p]=d}
-  return Object.values(by).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:a.c<b.c?-1:1);
+  for(const d of allDuels()){if(!nameOf(d.p))continue;const k=d.d+"_"+d.c;(by[k]=by[k]||{d:d.d,c:d.c,r:[]}).r.push(d)}
+  const out=Object.values(by);for(const m of out)m.r.sort(better);
+  return out.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:a.c<b.c?-1:1);
 }
-function winnerOf(m){
-  const a=m[PLAYERS[0].id],b=m[PLAYERS[1].id];
-  if(!a||!b)return null;
-  if(a.score!==b.score)return a.score>b.score?a.p:b.p;
-  if(a.secs!==b.secs)return a.secs<b.secs?a.p:b.p;
-  return"tie";
+function winnerOf(r){return r.length<2?null:level(r[0],r[1])?"tie":r[0].p} // r is ranked
+const dayOf=(d,c)=>{const m=matchups().find(m=>m.d===d&&m.c===c);return m?m.r:[]};
+const ranks=r=>r.map((x,i)=>r.findIndex(y=>level(x,y))+1);
+function standings(){
+  const t={};for(const p of roster())t[p]={p,wins:0,played:0,pts:0};
+  for(const m of matchups()){
+    for(const d of m.r){const x=t[d.p];if(x){x.played++;x.pts+=d.score}}
+    const w=winnerOf(m.r);if(w&&t[w])t[w].wins++;
+  }
+  for(const x of Object.values(t))x.avg=x.played?x.pts/x.played:0;
+  return Object.values(t).sort((a,b)=>b.wins-a.wins||b.avg-a.avg||b.played-a.played||nameOf(a.p).localeCompare(nameOf(b.p)));
+}
+const pairDays=p=>matchups().map(m=>({d:m.d,c:m.c,r:m.r.filter(x=>x.p===store.me||x.p===p)})).filter(m=>m.r.length===2);
+function rival(){ // the one picked in the standings, or else whoever has shared the most days with you
+  const others=roster().filter(p=>p!==store.me);
+  if(others.includes(store.rival))return store.rival;
+  let best=null,n=-1;for(const p of others){const k=pairDays(p).length;if(k>n){n=k;best=p}}
+  return best;
 }
 
 /* ---------- results travel by text message ---------- */
 function summary(p){ // known count and best run per continent, so the other phone can draw this player's progress
   return SETS.map((s,i)=>{const pr=progOf(p,s.key),k=knownCount(pr),b=pr?pr.best:0;return k||b?i+"."+k+"."+b:null}).filter(Boolean).join("_")||"0";
 }
+// A link carries every result its sender has for that day, not only their own. In a group, one tap catches you up.
+const MAX_IN_LINK=20;
+const pack=o=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const unpack=s=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0))));
 function makeCode(d){
-  return["v1",d.p,d.d.replace(/-/g,""),d.c,d.score,d.secs,d.tries.join(""),summary(d.p),store.unlockAll?"u":"n"].join("-");
+  const rest=dayOf(d.d,d.c).filter(x=>x.p!==d.p&&x.tries.length===DUEL_N).slice(0,MAX_IN_LINK-1);
+  return"v2-"+pack({d:d.d,c:d.c,u:store.unlockAll?1:0,s:summary(d.p),r:[d,...rest].map(x=>[nameOf(x.p),x.tries.join(""),x.secs])});
+}
+function readSummary(text){
+  const peer={};
+  for(const part of String(text).split("_")){const a=part.split(".").map(Number),s=SETS[a[0]];if(s&&a.length===3)peer[s.key]={k:clampInt(a[1],0,s.n),b:clampInt(a[2],0,100)}}
+  return peer;
 }
 function readCode(text){
+  const m=/(?:^|r=)\s*v2-([A-Za-z0-9_-]+)/.exec(String(text||""));
+  if(!m)return readOldCode(text);
+  let o;try{o=unpack(m[1])}catch(e){return null}
+  if(!o||!Array.isArray(o.r))return null;
+  const docs=[];
+  for(const x of o.r.slice(0,MAX_IN_LINK)){
+    if(!Array.isArray(x)||!/^[1-4]{10}$/.test(String(x[1])))return null;
+    const n=tidyName(x[0]),p=idOf(n),tries=[...x[1]].map(Number);
+    const doc=clean("duels",duelId(o.d,o.c,p),{p,n,c:o.c,d:o.d,tries,score:tries.reduce((a,k)=>a+4-k,0),secs:x[2],t:Date.parse(o.d+"T12:00:00Z")});
+    if(!doc)return null;
+    docs.push(doc);
+  }
+  return docs.length?{docs,peer:readSummary(o.s),unlock:o.u===1}:null;
+}
+function readOldCode(text){ // links texted before the game took more than two players
   const m=/v1-([a-z]+)-(\d{8})-([a-z]+)-(\d{1,2})-(\d{1,5})-([1-4]{1,10})-([0-9._]+)-([un])/.exec(String(text||""));
   if(!m)return null;
   const d=m[2].slice(0,4)+"-"+m[2].slice(4,6)+"-"+m[2].slice(6);
   const doc=clean("duels",d+"_"+m[3]+"_"+m[1],{p:m[1],c:m[3],d,score:+m[4],secs:+m[5],tries:[...m[6]].map(Number),t:Date.parse(d+"T12:00:00Z")||1});
   if(!doc)return null;
-  const peer={};
-  for(const part of m[7].split("_")){const a=part.split(".").map(Number),s=SETS[a[0]];if(s&&a.length===3)peer[s.key]={k:clampInt(a[1],0,s.n),b:clampInt(a[2],0,100)}}
-  return{doc,peer,unlock:m[8]==="u"};
+  return{docs:[doc],peer:readSummary(m[7]),unlock:m[8]==="u"};
 }
 function importCode(text){
   const r=readCode(text);
   if(!r)return{ok:false,msg:"That does not look like a Borderline result. Paste the whole message."};
-  const id=duelId(r.doc.d,r.doc.c,r.doc.p);
-  if(!store.duels[id])store.duels[id]=r.doc;
-  store.peer[r.doc.p]=Object.assign(store.peer[r.doc.p]||{},r.peer);
+  const from=r.docs[0],c=from.c,d=from.d,fresh=[],clash=[];
+  for(const doc of r.docs){
+    learn(doc.n);
+    const id=duelId(d,c,doc.p),had=duelDoc(d,c,doc.p);
+    if(!had){store.duels[id]=doc;fresh.push(doc)}
+    else if(had.score!==doc.score||had.secs!==doc.secs)clash.push(nameOf(doc.p));
+  }
+  if(from.p!==store.me)store.peer[from.p]=Object.assign(own(store.peer,from.p)?store.peer[from.p]:{},r.peer);
   if(r.unlock)store.unlockAll=true;
-  if(!store.me){const other=PLAYERS.find(p=>p.id!==r.doc.p);if(other)store.me=other.id}
   save();
-  return{ok:true,doc:r.doc,msg:NAME[r.doc.p]+"'s "+SET[r.doc.c].title+" result for "+niceDate(r.doc.d)+" is in: "+r.doc.score+" out of "+3*DUEL_N+"."};
+  const on=SET[c].title+", "+niceDate(d)+": ",list=fresh.sort(better).map(x=>nameOf(x.p)+" "+x.score).join(", ");
+  let msg=fresh.length?"Added for "+on+list+".":"You already had "+(r.docs.length>1?"these results":"this result")+" for "+on.slice(0,-2)+".";
+  if(clash.length)msg+=" There was already a different result for "+clash.join(" and ")+", so the first one stays. If two people share a name, one should add a last initial.";
+  return{ok:true,from,msg};
 }
-async function sendResult(doc,btn,pre){
-  if(!doc)return;
-  const text="Borderline, "+SET[doc.c].title+", "+niceDate(doc.d)+"\n"+NAME[doc.p]+": "+doc.score+"/"+3*DUEL_N+" in "+fmtTime(doc.secs)+"\n"+doc.tries.map(n=>SQ[n]||SQ[4]).join("")+"\nTap to add it to your scoreboard:\n"+location.href.split("#")[0]+"#r="+makeCode(doc);
+async function shareText(text,btn,pre){
   if(navigator.share){
     try{await navigator.share({text});return}catch(e){if(e&&e.name==="AbortError")return}
   }
   try{await navigator.clipboard.writeText(text);btn.textContent="Copied. Paste it into a text."}
   catch(e){if(pre){pre.textContent=text;pre.hidden=false;btn.textContent="Select and copy the text below"}else{$("pasteMsg").textContent=text;$("pasteMsg").hidden=false}}
+}
+const gameUrl=()=>location.href.split("#")[0];
+function sendResult(doc,btn,pre){
+  if(doc)return shareText("Borderline, "+SET[doc.c].title+", "+niceDate(doc.d)+"\n"+nameOf(doc.p)+": "+doc.score+"/"+3*DUEL_N+" in "+fmtTime(doc.secs)+"\n"+doc.tries.map(n=>SQ[n]||SQ[4]).join("")+"\nPlay the same ten and see the scoreboard:\n"+gameUrl()+"#r="+makeCode(doc),btn,pre);
 }
 
 /* ---------- maps ---------- */
@@ -589,9 +705,9 @@ function ensureHero(){
 }
 function renderSync(){
   const t={
-    web:"No accounts and no server. Scores stay on each phone, and results travel between you with the Send button.",
+    web:"No accounts and no server. Scores stay on each phone and travel in the links you share. A link carries every result you have for that day, so one tap catches a friend up.",
     connecting:"Connecting to the shared scoreboard…",
-    live:"The scoreboard is shared. Results from both phones show up here.",
+    live:"The scoreboard is shared. Results from every phone show up here.",
     slow:"The shared scoreboard is not answering right now. Scores are safe on this phone and will upload when it does.",
     local:"Scores are saved on this phone only. Open the game while signed in to Claude to share them.",
     readonly:"You can see the shared scores, but this account cannot add its own yet. The owner needs to share the game with it as an Editor."
@@ -600,12 +716,7 @@ function renderSync(){
 }
 function renderHome(){
   const set=SET[sel],td=today(),me=store.me;
-  // who is playing
-  const seg=$("seg");
-  if(!seg.childElementCount){
-    for(const p of PLAYERS){const b=el("button");b.dataset.p=p.id;b.append(el("i"),document.createTextNode(p.name));b.addEventListener("click",()=>{store.me=p.id;save();renderHome()});seg.appendChild(b)}
-  }
-  for(const b of seg.children)b.setAttribute("aria-pressed",String(b.dataset.p===me));
+  $("meName").textContent=me?nameOf(me):"";$("meDot").style.background=me?colorOf(me):"";
   // selected continent
   $("heroTitle").textContent=set.title;
   const mine=me?progOf(me,sel):null;
@@ -613,37 +724,51 @@ function renderHome(){
   ensureHero();
   $("todayLabel").textContent="Today's 10 for "+niceDate(td);
   const rows=$("todayRows");rows.textContent="";
-  for(const p of PLAYERS){
-    const d=duelDoc(td,sel,p.id),row=el("div","prow"),b=el("b"),dot=el("i");
-    dot.style.background="var(--p-"+p.id+")";b.append(dot,document.createTextNode(p.name));
-    const lv=p.id===me&&store.live["duel:"+sel]&&store.live["duel:"+sel].date===td;
-    const s=el("span",d?"has num":"",d?d.score+" / "+3*DUEL_N+" in "+fmtTime(d.secs):lv?"in progress":"not played yet");
-    row.append(b,s);rows.appendChild(row);
-  }
-  const myDuel=me?duelDoc(td,sel,me):null,liveDuel=store.live["duel:"+sel]&&store.live["duel:"+sel].date===td&&store.live["duel:"+sel].p===me;
+  const line=(rank,p,text,has)=>{
+    const row=el("div","prow"),b=el("b"),dot=el("i");
+    dot.style.background=colorOf(p);b.append(el("em","num",rank),dot,document.createTextNode(nameOf(p)));
+    row.append(b,el("span",has?"has num":"",text));rows.appendChild(row);
+  };
+  const day=dayOf(td,sel),place=ranks(day),myDuel=me?duelDoc(td,sel,me):null;
+  rows.classList.toggle("unranked",!day.length);
+  day.forEach((d,i)=>line(place[i],d.p,d.score+" / "+3*DUEL_N+" in "+fmtTime(d.secs),true));
+  const liveDuel=store.live["duel:"+sel]&&store.live["duel:"+sel].date===td&&store.live["duel:"+sel].p===me;
+  if(me&&!myDuel)line("",me,liveDuel?"in progress":"not played yet");
+  const all=roster(),waiting=all.filter(p=>p!==me&&!day.some(d=>d.p===p));
+  if(waiting.length>3)rows.appendChild(el("p","note",waiting.length+" friends have not played yet"));
+  else for(const p of waiting)line("",p,"not played yet");
   $("btnDuel").textContent=myDuel?"Practice 10 more":liveDuel?"Resume today's 10":"Play today's 10";
-  $("duelNote").textContent=myDuel?"Your ten for today is in. Practice rounds do not change the score.":"Same ten countries on both phones. Three guesses each.";
-  const other=PLAYERS.find(p=>p.id!==me);
-  $("btnSend").hidden=!(STANDALONE&&myDuel&&other);
-  if(other)$("btnSend").textContent="Send today's result to "+other.name;
+  $("duelNote").textContent=myDuel?"Your ten for today is in. Practice rounds do not change the score.":"Everyone gets the same ten countries. Three guesses each.";
+  $("btnSend").hidden=!(STANDALONE&&myDuel);$("btnSend").textContent="Share today's result";
+  $("btnInvite").hidden=!STANDALONE;$("btnInvite").textContent="Invite a friend";
   const liveRun=store.live["run:"+sel]&&store.live["run:"+sel].p===me?store.live["run:"+sel]:null;
   $("btnRun").textContent=liveRun?"Resume full run ("+liveRun.i+" of "+set.n+")":"Full run, all "+set.n;
-  // head to head
-  const ms=matchups().filter(m=>m[PLAYERS[0].id]&&m[PLAYERS[1].id]);
-  const wins={};for(const p of PLAYERS)wins[p.id]=0;
-  for(const m of ms){const w=winnerOf(m);if(wins[w]!=null)wins[w]++}
-  $("winsA").textContent=wins[PLAYERS[0].id];$("winsB").textContent=wins[PLAYERS[1].id];
-  $("winsA").style.color="var(--p-"+PLAYERS[0].id+")";$("winsB").style.color="var(--p-"+PLAYERS[1].id+")";
-  $("nameA").textContent=PLAYERS[0].name;$("nameB").textContent=PLAYERS[1].name;
-  const hist=$("hist");hist.textContent="";
-  for(const m of ms.slice(0,6)){
-    const li=el("li"),w=winnerOf(m),a=m[PLAYERS[0].id],b=m[PLAYERS[1].id];
-    li.appendChild(el("span","",niceDate(m.d)+", "+SET[m.c].title));
-    const r=el("span","num");
-    const sa=el("span",w===a.p?"w":"",PLAYERS[0].name+" "+a.score),sb=el("span",w===b.p?"w":"",PLAYERS[1].name+" "+b.score);
-    r.append(sa,document.createTextNode("   "),sb);li.appendChild(r);hist.appendChild(li);
+  // standings, once there are more than two of you
+  const vs=me?rival():null,table=all.length>2?standings():[],stand=$("stand");
+  $("standSec").hidden=!table.length;stand.textContent="";
+  for(const [i,x] of table.entries()){
+    const li=el("li"),b=el("button"),nm=el("span","nm"),dot=el("i");
+    dot.style.background=colorOf(x.p);nm.append(dot,document.createTextNode(nameOf(x.p)+(x.p===me?" (you)":"")));
+    b.append(el("span","rk num",i+1),nm,el("span","wn num",x.wins),el("small","",x.played?x.played+(x.played===1?" round":" rounds")+", average "+x.avg.toFixed(1):"no rounds yet"),el("small","r",x.wins===1?"day won":"days won"));
+    if(x.p===me)b.disabled=true;
+    else{b.setAttribute("aria-pressed",String(x.p===vs));b.addEventListener("click",()=>{store.rival=x.p;save();renderHome();$("h2h").scrollIntoView({block:"center",behavior:reduceMotion?"auto":"smooth"})})}
+    li.appendChild(b);stand.appendChild(li);
   }
-  $("histEmpty").hidden=ms.length>0;
+  // head to head
+  $("h2hBox").hidden=!vs;
+  const hist=$("hist");hist.textContent="";
+  if(vs){
+    const ms=pairDays(vs),wins={[me]:0,[vs]:0};
+    for(const m of ms){const w=winnerOf(m.r);if(w!=="tie")wins[w]++}
+    for(const [k,p] of [["A",me],["B",vs]]){$("wins"+k).textContent=wins[p];$("wins"+k).style.color=colorOf(p);$("name"+k).textContent=nameOf(p)}
+    for(const m of ms.slice(0,6)){
+      const li=el("li"),w=winnerOf(m.r),r=el("span","num");
+      li.appendChild(el("span","",niceDate(m.d)+", "+SET[m.c].title));
+      const side=p=>el("span",w===p?"w":"",nameOf(p)+" "+m.r.find(x=>x.p===p).score);
+      r.append(side(me),document.createTextNode("   "),side(vs));li.appendChild(r);hist.appendChild(li);
+    }
+    $("histEmpty").hidden=ms.length>0;$("histEmpty").textContent="No finished days with "+nameOf(vs)+" yet. A day counts once both results are on this phone.";
+  }else{$("histEmpty").hidden=false;$("histEmpty").textContent="Nobody to play against yet. Invite a friend, or share your result once you have played."}
   // continents
   const list=$("sets");list.textContent="";
   SETS.forEach((s,i)=>{
@@ -652,15 +777,15 @@ function renderHome(){
     b.append(el("strong","",s.title),el("span","n",s.n+" countries"));
     if(open){
       const who=el("div","who");
-      for(const p of PLAYERS){
-        const pr=progOf(p.id,s.key),kn=knownCount(pr),d=el("div"),bar=el("div","bar"),fill=el("i");
-        d.appendChild(document.createTextNode(p.name+" knows "+kn+(pr&&pr.best?", best run "+pr.best+"%":"")));
-        fill.style.width=Math.round(100*kn/s.n)+"%";fill.style.background="var(--p-"+p.id+")";bar.appendChild(fill);d.appendChild(bar);who.appendChild(d);
+      for(const p of [me,vs].filter(Boolean)){
+        const pr=progOf(p,s.key),kn=knownCount(pr),d=el("div"),bar=el("div","bar"),fill=el("i");
+        d.appendChild(document.createTextNode(nameOf(p)+" knows "+kn+(pr&&pr.best?", best run "+pr.best+"%":"")));
+        fill.style.width=Math.round(100*kn/s.n)+"%";fill.style.background=colorOf(p);bar.appendChild(fill);d.appendChild(bar);who.appendChild(d);
       }
       b.appendChild(who);
       b.addEventListener("click",()=>{sel=s.key;renderHome();$("home").scrollTo({top:0,behavior:reduceMotion?"auto":"smooth"})});
     }else{
-      b.appendChild(el("span","lock","Opens when one of you scores "+UNLOCK_PCT+"% on a full run of "+SETS[i-1].title+"."));
+      b.appendChild(el("span","lock","Opens when you or a friend scores "+UNLOCK_PCT+"% on a full run of "+SETS[i-1].title+", or sends you a result from here."));
       b.disabled=true;
     }
     li.appendChild(b);list.appendChild(li);
@@ -716,7 +841,7 @@ function newGame(setKey,mode,ids){
   return g;
 }
 async function startGame(setKey,mode,resume){
-  if(!store.me){$("who").hidden=false;return}
+  if(!store.me){openWho();return}
   showScreen("play");
   $("barGame").hidden=false;$("barExplore").hidden=true;$("eBar").hidden=true;$("done").hidden=true;$("toast").hidden=true;
   $("gName").textContent="\u00a0";$("gSub").textContent="";
@@ -782,7 +907,7 @@ function finish(){
   const secs=Math.max(1,Math.round(g.ms/1000)),n=g.order.length,pr=myProg(g.set);
   let counted=false,pct=Math.round(100*g.pts/(3*n));
   if(g.mode==="duel"&&!duelDoc(g.date,g.set,g.p)){
-    const doc={p:g.p,c:g.set,d:g.date,score:g.pts,secs,tries:g.order.map(x=>g.res[x]||4),t:Date.now()};
+    const doc={p:g.p,n:nameOf(g.p),c:g.set,d:g.date,score:g.pts,secs,tries:g.order.map(x=>g.res[x]||4),t:Date.now()};
     store.duels[g.id]=doc;pushDoc("duels",g.id,doc);counted=true;
   }
   const wasOpen=SETS.map((s,i)=>unlocked(i));
@@ -803,16 +928,17 @@ function showDone(secs,pct,counted,wasOpen){
   sq.hidden=n>20;
   const v=$("dVerdict");v.textContent="";
   if(g.mode==="duel"){
-    const other=PLAYERS.find(p=>p.id!==g.p),theirs=duelDoc(g.date,g.set,other.id),mine=duelDoc(g.date,g.set,g.p);
+    const day=dayOf(g.date,g.set),mine=duelDoc(g.date,g.set,g.p),at=day.findIndex(x=>x.p===g.p),rest=day.filter(x=>x.p!==g.p);
     if(!counted)v.textContent="Today's ten was already scored, so this one was for practice.";
-    else if(!theirs)v.textContent=other.name+" has not played today's ten yet. Your "+mine.score+" is the number to beat.";
+    else if(!rest.length)v.textContent="You are the first one in. Your "+mine.score+" is the number to beat.";
     else{
-      const m={d:g.date,c:g.set};m[g.p]=mine;m[other.id]=theirs;const w=winnerOf(m);
-      v.append(el("b","",w==="tie"?"Dead even. ":w===g.p?"You take the day. ":other.name+" takes the day. "),document.createTextNode(other.name+" scored "+theirs.score+" in "+fmtTime(theirs.secs)+"."));
+      const top=rest[0],place=ranks(day)[at],did=nameOf(top.p)+" scored "+top.score+" in "+fmtTime(top.secs)+".";
+      const head=level(mine,top)?"Dead even with "+nameOf(top.p)+". ":place===1?"You lead the day. ":rest.length===1?nameOf(top.p)+" leads the day. ":"You are number "+place+" of "+day.length+". ";
+      v.append(el("b","",head),document.createTextNode(did));
     }
   }else if(g.mode==="run"){
     const i=SETS.findIndex(s=>s.key===g.set),next=SETS[i+1];
-    if(next&&!wasOpen[i+1]&&unlocked(i+1))v.append(el("b","",next.title+" is open. "),document.createTextNode("It is on the home screen for both of you."));
+    if(next&&!wasOpen[i+1]&&unlocked(i+1))v.append(el("b","",next.title+" is open. "),document.createTextNode("It is on the home screen now."));
     else if(next&&!unlocked(i+1))v.textContent=UNLOCK_PCT+"% opens "+next.title+". You are at "+pct+"%.";
     else v.textContent="Your best full run here is "+myProg(g.set).best+"%.";
   }else v.textContent="Practice rounds teach the map without touching the score.";
@@ -823,7 +949,7 @@ function showDone(secs,pct,counted,wasOpen){
   $("dAgain").textContent=g.mode==="run"?"Run it again":"Play 10 more";
   const sendable=STANDALONE&&g.mode==="duel"&&duelDoc(g.date,g.set,g.p);
   $("dSend").hidden=!sendable;$("dShare").hidden=true;
-  if(sendable)$("dSend").textContent="Send result to "+PLAYERS.find(p=>p.id!==g.p).name;
+  if(sendable)$("dSend").textContent="Share your result";
   $("dHome").className="btn "+(sendable?"alt":"go");
   $("done").hidden=false;$("done").scrollTop=0;
 }
@@ -887,25 +1013,62 @@ function addPasted(){
 $("btnPaste").addEventListener("click",addPasted);
 $("pasteBox").addEventListener("keydown",e=>{if(e.key==="Enter")addPasted()});
 $("notice").addEventListener("click",()=>{$("notice").hidden=true});
+$("btnInvite").addEventListener("click",()=>shareText("Play Borderline with me. Ten countries a day, the same ten for everyone. Find each one on the map:\n"+gameUrl(),$("btnInvite"),null));
 function readHash(){
   const m=/[#&]r=([^&]+)/.exec(location.hash||"");
   if(!m)return false;
   let code=m[1];try{code=decodeURIComponent(code)}catch(e){}
   const r=importCode(code),n=$("notice");
   n.textContent=r.ok?r.msg:"That link did not hold a result this game can read.";n.hidden=false;
+  if(r.ok){sel=r.from.c;arrived=r.from} // open on the continent they just played
   try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
   return true;
 }
-addEventListener("hashchange",()=>{if(readHash()){$("who").hidden=!!store.me;if(!cur)renderHome()}});
+addEventListener("hashchange",()=>{if(readHash()){if(!store.me)openWho();if(!cur)renderHome()}});
 $("btnUnlock").addEventListener("click",()=>{store.unlockAll=true;save();pushDoc("meta","settings",{unlockAll:true});renderHome()});
-for(const b of $("who").querySelectorAll("button"))b.addEventListener("click",()=>{store.me=b.dataset.p;save();$("who").hidden=true;renderHome()});
+
+/* ---------- who is playing ---------- */
+let arrived=null,maybe=null; // the result that brought someone here; a typed name that is already taken
+function openWho(){
+  const news=$("whoNews"),list=$("whoList");
+  news.hidden=!arrived||!!store.me;
+  if(arrived)news.textContent=nameOf(arrived.p)+" scored "+arrived.score+" out of "+3*DUEL_N+" on "+SET[arrived.c].title+(arrived.d===today()?". Add your name and play the same ten.":". Add your name and play today's ten.");
+  $("whoName").value="";askName(null);
+  list.textContent="";
+  for(const p of new Set([...Object.keys(REGULARS),...store.mine])){
+    if(!nameOf(p))continue;
+    const b=el("button","",nameOf(p));b.type="button";b.style.background=colorOf(p);b.addEventListener("click",()=>enter(p));list.appendChild(b);
+  }
+  $("whoBack").hidden=!store.me;
+  $("who").hidden=false;$("home").inert=true;
+}
+function enter(p){
+  store.me=p;if(!store.mine.includes(p))store.mine.push(p);
+  save();$("who").hidden=true;$("home").inert=false;renderHome();
+}
+function askName(msg,p){
+  maybe=p||null;
+  $("whoMsg").hidden=!msg;$("whoMsg").textContent=msg||"";
+  $("whoYes").hidden=!p;$("whoGo").hidden=!!p;if(p)$("whoYes").textContent="Yes, I am "+nameOf(p);
+}
+$("whoForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const name=tidyName($("whoName").value),id=idOf(name);
+  if(!id){askName("Type a name with at least one letter or number.");$("whoName").focus();return}
+  if(nameOf(id)&&!store.mine.includes(id)){askName(nameOf(id)+" is already on this scoreboard. Is that you? If not, add a last initial so your scores stay apart.",id);return}
+  learn(name);enter(id);
+});
+$("whoName").addEventListener("input",()=>{if(maybe||!$("whoMsg").hidden)askName(null)});
+$("whoYes").addEventListener("click",()=>{if(maybe)enter(maybe)});
+$("whoBack").addEventListener("click",()=>{$("who").hidden=true;$("home").inert=false});
+$("btnMe").addEventListener("click",openWho);
 
 /* ---------- start, and survive a reload mid-game ---------- */
 function start(data){
   data=data&&typeof data==="object"?data:{};
   if(SET[data.sel])sel=data.sel;
   readHash();
-  if(!store.me)$("who").hidden=false;
+  if(!store.me)openWho();
   renderHome();
   connect();
   if(store.me&&data.kind==="game"&&data.g&&SET[data.g.set]&&data.g.p===store.me&&Array.isArray(data.g.order)&&data.g.i<data.g.order.length)startGame(data.g.set,data.g.mode,data.g);
