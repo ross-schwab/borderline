@@ -18,6 +18,10 @@ Results can travel by link. A shared link holds every result the sender has for 
 
 Players can also start private live groups, where results show up by themselves. A player is a random key kept on their phone; the database stores only its SHA-256.
 
+## Moving to another phone or address
+
+"Move my scores to another phone or address", at the foot of the home screen, makes a private link with the player's key, groups, daily results (the latest 150, their own first), streak and map. Opening it, or pasting it into the box on the home screen, merges all of that in. It is a snapshot, so make it right before moving. If the site moves to a new domain and the old address forwards there, a link made at the old address still works.
+
 ## The live scoreboard
 
 It runs on the `borderline` project in Supabase. The address and public key sit in `const LIVE=...` in `index.html`; emptying both turns it off, and results go back to travelling by link.

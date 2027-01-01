@@ -210,7 +210,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
   <footer class="foot">
    <p>3 points on the first try, 2 on the second, 1 on the third. On a tied day the faster time wins. A new ten arrives at midnight Central.</p>
    <p id="syncLine">Connecting to the shared scoreboard…</p>
-   <button class="link" id="btnKey" hidden>Use my name on another device</button>
+   <button class="link" id="btnKey" hidden>Move my scores to another phone or address</button>
    <pre class="share" id="keyOut" hidden></pre>
    <button class="link" id="btnForget" hidden>Delete what the live scoreboard has on me</button>
   </footer>
@@ -315,6 +315,9 @@ pre.share{margin:0;padding:12px;border-radius:12px;background:var(--ink);font:14
 #who input:focus-visible{outline:3px solid var(--sun);outline-offset:1px}
 #who input::placeholder,.paste input::placeholder{color:var(--muted);opacity:.8}
 #who #whoMsg{color:var(--text);font-size:15px}
+#eggs{display:flex;justify-content:center;margin-top:4px}
+#eggs button{display:grid;place-items:center;min-width:44px;height:44px;padding:0 6px;border-radius:999px;font:600 13px/1 var(--body);color:var(--muted)}
+#eggs button i{width:5px;height:5px;border-radius:50%;opacity:.55} #eggs button.on i{display:none}
 #whoList{display:flex;flex-wrap:wrap;gap:8px}
 #whoList button{flex:1 1 40%;padding:15px;border-radius:14px;font:800 20px/1 var(--display);color:var(--ink);overflow:hidden;text-overflow:ellipsis}
 </style>
@@ -333,6 +336,7 @@ pre.share{margin:0;padding:12px;border-radius:12px;background:var(--ink);font:14
   </form>
   <p id="whoOr">Or tap your name</p>
   <div id="whoList"></div>
+  <div id="eggs"></div>
   <button class="link" id="whoBack" hidden>Back to the game</button>
  </div>
 </section>
@@ -363,7 +367,7 @@ for(const s of SETS)for(const r of window.BL_MAPS[s.key])if(r.q){HOME[r.id]=s.ke
 // Live groups. Fill these two in from the Supabase project (see README) and the game goes live. Empty, results travel by link only.
 // The key is the public "publishable" one, made to sit in a web page. Never put a secret key here.
 const LIVE={url:"https://wsitqumzbthbfmywpodk.supabase.co",key:"sb_publishable_SYW-5vgxIIn_FX3IY8esWA_y8FoOE0W"};
-const REGULARS={ross:"Ross",julia:"Julia"}; // these two get a button on the opening screen; everyone else types a name
+const FIRST={ross:"Ross",julia:"Julia"}; // the first two players: results from their early days carry no name, and they have a way in of their own
 const W=1000, DUEL_N=10, MASTER_PCT=80, MAX_K=24;
 const reduceMotion=matchMedia("(prefers-reduced-motion:reduce)").matches;
 
@@ -424,16 +428,16 @@ function idOf(name){
   const id=[...tidyName(name).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()].map(c=>/[a-z0-9]/.test(c)?c:/[\p{L}\p{M}\p{N}]/u.test(c)?"u"+c.codePointAt(0).toString(16):"").join("");
   return id==="constructor"?"constructor0":id; // the one id that every plain object already answers to
 }
-const nameOf=p=>own(REGULARS,p)?REGULARS[p]:own(store.players,p)?store.players[p]:null;
+const nameOf=p=>own(store.players,p)?store.players[p]:null;
 function learn(name){const id=idOf(name);if(id&&!nameOf(id))store.players[id]=tidyName(name);return id}
 for(const k of Object.keys(store.players))if(idOf(store.players[k])!==k)delete store.players[k];
+for(const p of Object.keys(FIRST))if(store.me===p||store.mine.includes(p)||Object.keys(store.duels).some(k=>k.endsWith("_"+p)))learn(FIRST[p]);
 if(!nameOf(store.me))store.me=null;
 if(store.me&&!store.mine.includes(store.me))store.mine.push(store.me);
 function roster(){ // in a live group, its members; otherwise everyone with a result here, plus whoever is holding the phone
   const ids=new Set(),b=board();
   if(store.me)ids.add(store.me);
   if(b){for(const [p] of b.members)ids.add(p);return[...ids]}
-  if(own(REGULARS,store.me))for(const p of Object.keys(REGULARS))ids.add(p);
   for(const d of allDuels())if(nameOf(d.p))ids.add(d.p);
   return[...ids];
 }
@@ -455,7 +459,7 @@ function clean(col,id,v){
   if(!v||typeof v!=="object")return null;
   const p=String(v.p||""),c=String(v.c||"");
   if(!p||!own(SET,c))return null;
-  const n=own(REGULARS,p)?REGULARS[p]:tidyName(v.n);
+  const n=tidyName(v.n||(own(FIRST,p)?FIRST[p]:""));
   if(idOf(n)!==p)return null;
   if(col==="duels"){
     const d=String(v.d||"");
@@ -773,20 +777,50 @@ function renameMe(name){ // the same person under a new name: everything they ha
   }
   save();return true;
 }
-const keyCode=()=>gameUrl()+"#k="+pack({k:myCircle().key,n:nameOf(store.me)});
-async function adoptKey(code){ // this player, from their other device
-  let o;try{o=unpack(code)}catch(e){return"That key is not one this game can read."}
-  const name=tidyName(o&&o.n),id=idOf(name);
-  if(!id||!/^[0-9a-f]{64}$/.test(String(o.k)))return"That key is not one this game can read.";
-  if(!confirm("Play as "+name+" on this device?"))return"";
-  let got;try{got=await rpc("bl_me",{p_key:o.k})}catch(e){return e.message==="no_player"?"There is nothing saved under that key yet. Play one daily ten on the other device first.":OOPS}
-  const me=learn(got.name||name);
-  store.circles[me]={key:o.k,on:got.groups.length?got.groups[0].code:null,list:got.groups,via:"direct"};
-  for(const [d,tries,secs] of got.results){
-    const t=[...tries].map(Number),k=duelId(d,"world",me),doc=clean("duels",k,{p:me,n:nameOf(me),c:"world",d,tries:t,score:t.reduce((a,x)=>a+4-x,0),secs,t:1});
-    if(doc)store.duels[k]=doc;
+// Moving house: one link that carries this player's key, results, streak and map to another phone, or to another address.
+const MAX_MOVED=150;
+function moveCode(){
+  const me=store.me,w=myCircle(),mine=d=>d.p===me?0:1,names={};
+  const d=Object.values(store.duels).filter(d=>nameOf(d.p)).sort((a,b)=>mine(a)-mine(b)||(a.d<b.d?1:-1)).slice(0,MAX_MOVED).map(d=>{names[d.p]=nameOf(d.p);return[d.d,d.c,d.p,d.score,d.secs,d.tries.join(""),d.t||1]});
+  const m=SETS.map(s=>{const v=store.progress[me+"_"+s.key];return v?[s.key,v.best,v.bestSecs,v.t||0,Object.entries(v.last).map(e=>e.join("")).join("")]:null}).filter(Boolean);
+  return gameUrl()+"#k="+pack({k:w.key,n:nameOf(me),on:w.on,g:w.list.map(g=>[g.code,g.name]),v:names,d,m,t:store.outbox.filter(x=>x.endsWith("_"+me)),r:store.rival});
+}
+async function moveIn(code){
+  const bad="That link is not complete. Copy the whole thing and try again.";
+  let o;try{o=unpack(code)}catch(e){return bad}
+  const name=tidyName(o&&o.n),id=idOf(name),list=x=>Array.isArray(x)?x:[];
+  if(!id||!/^[0-9a-f]{64}$/.test(String(o.k)))return bad;
+  if(!confirm("Play as "+name+" here, with their scores, streak and map?"))return"";
+  let got=null,why="";
+  if(liveOn)try{got=await rpc("bl_me",{p_key:o.k})}catch(e){why=e.message}
+  if(!got&&!o.d)return why==="no_player"?"There is nothing saved under that link yet.":OOPS; // an older link, which carried only the key
+  const me=learn(got&&got.name||name),put=(p,n,c,d,score,secs,tries,t)=>{
+    const k=duelId(d,c,p),doc=clean("duels",k,{p,n,c,d,score,secs,t,tries:[...String(tries)].map(Number)});
+    if(doc&&!store.duels[k]){learn(n);store.duels[k]=doc}
+  };
+  if(got)for(const [d,tries,secs] of got.results)put(me,nameOf(me),"world",d,[...tries].reduce((a,x)=>a+4-x,0),secs,tries,1);
+  for(const x of list(o.d)){
+    if(!Array.isArray(x))continue;
+    const [d,c,p,score,secs,tries,t]=x,who=p===id?me:p;
+    put(who,who===me?nameOf(me):o.v&&own(o.v,p)?o.v[p]:"",c,d,score,secs,tries,t);
   }
-  enter(me);return"Welcome back, "+nameOf(me)+".";
+  for(const x of list(o.m)){
+    if(!Array.isArray(x))continue;
+    const k=me+"_"+x[0],last=Object.fromEntries((String(x[4]).match(/[A-Z]{3}[1-4]/g)||[]).map(e=>[e.slice(0,3),+e[3]])),had=store.progress[k];
+    const v=clean("progress",k,{p:me,n:nameOf(me),c:x[0],best:x[1],bestSecs:x[2],t:x[3],last});if(!v)continue;
+    if(had){ // both places have been played: the later answers win, and so does the better run
+      const [old,now]=(had.t||0)>v.t?[v,had]:[had,v];v.last=Object.assign({},old.last,now.last);v.t=now.t;
+      if(had.best>v.best){v.best=had.best;v.bestSecs=had.bestSecs}
+    }
+    store.progress[k]=v;
+  }
+  const groups=got?got.groups:list(o.g).filter(g=>Array.isArray(g)&&readGroup(g[0])).map(g=>({code:readGroup(g[0]),name:String(g[1]).slice(0,24)}));
+  store.circles[me]={key:o.k,on:groups.some(g=>g.code===o.on)?o.on:groups.length?groups[0].code:null,list:groups,via:"direct"};
+  for(const x of list(o.t)){const k=String(x).replace(/_[a-z0-9]+$/,"_"+me);if(store.duels[k]&&!store.outbox.includes(k))store.outbox.push(k)}
+  if(nameOf(o.r))store.rival=o.r;
+  enter(me);
+  const known=worldKnown(me),n=Object.values(store.duels).filter(d=>d.p===me).length;
+  return"Welcome back, "+nameOf(me)+". Here: "+n+(n===1?" daily result":" daily results")+" and "+known+(known===1?" country":" countries")+" on your map.";
 }
 const OOPS="The live scoreboard did not answer. Try again in a moment.";
 const WHY={no_group:"There is no group with that code. Check it with whoever sent it.",group_full:"That group is full.",too_many_groups:"You are in 20 groups, which is the limit.",bad_name:"That name will not work. Try a shorter one."};
@@ -832,7 +866,7 @@ async function meetGroup(code){ // someone opened an invite
 function renderLive(){
   $("liveSec").hidden=!liveOn||!store.me;
   const w=liveOn&&store.me?myCircle():null,b=board(),box=$("groups");
-  $("btnKey").hidden=$("btnForget").hidden=!w;
+  $("btnKey").hidden=!STANDALONE||!store.me;$("btnForget").hidden=!w;
   $("invite").hidden=!(w&&invited&&b!==store.boards[invited.code]);
   if(!w)return;
   if(invited)$("inviteText").textContent=invited.name+(invited.members?", "+invited.members+(invited.members===1?" player":" players"):"");
@@ -1306,9 +1340,9 @@ $("dAgain").addEventListener("click",()=>{const k=cur.next,m=cur.g.mode==="run"?
 $("dSend").addEventListener("click",()=>{const g=cur&&cur.g;if(g)sendResult(duelDoc(g.date,g.set,g.p),$("dSend"),$("dShare"))});
 $("btnSend").addEventListener("click",()=>sendResult(duelDoc(today(),"world",store.me),$("btnSend"),null));
 async function addPasted(){
-  const box=$("pasteBox"),text=box.value,m=$("pasteMsg"),k=liveOn&&/[#&]k=([A-Za-z0-9_-]+)/.exec(text),g=liveOn&&/[#&]g=/.test(text)&&readGroup(text);
+  const box=$("pasteBox"),text=box.value,m=$("pasteMsg"),k=/[#&]k=([A-Za-z0-9_-]+)/.exec(text),g=liveOn&&/[#&]g=/.test(text)&&readGroup(text);
   const say=t=>{m.textContent=t;m.hidden=!t};
-  if(k){say(await adoptKey(k[1]));box.value="";return}
+  if(k){say(await moveIn(k[1]));box.value="";return}
   const r=importCode(text);
   if(r.ok||g){box.value="";say(r.ok?r.msg:"");if(g)await meetGroup(g);renderHome();if(g)$("home").scrollTo({top:0})}else say(r.msg);
 }
@@ -1328,7 +1362,7 @@ $("btnGrpLeave").addEventListener("click",async()=>{
   try{await rpc("bl_group_leave",{p_key:w.key,p_code:b.code})}catch(e){grpSay(OOPS);return}
   dropGroup(w,b.code);save();showBoard();renderHome();refresh();
 });
-$("btnKey").addEventListener("click",()=>shareText("My private Borderline link. Opening it on another device plays as me, so I should keep it to myself:\n"+keyCode(),$("btnKey"),$("keyOut")));
+$("btnKey").addEventListener("click",()=>shareText("My private Borderline link. It brings my scores, streak and map along, and whoever opens it plays as me, so it is only for me:\n"+moveCode(),$("btnKey"),$("keyOut")));
 $("btnForget").addEventListener("click",async()=>{
   if(!confirm("Delete your results and groups from the live scoreboard? Scores on this phone stay."))return;
   try{await rpc("bl_forget",{p_key:myCircle().key})}catch(e){grpSay(OOPS);return}
@@ -1336,10 +1370,10 @@ $("btnForget").addEventListener("click",async()=>{
   delete store.circles[store.me];store.outbox=store.outbox.filter(id=>!id.endsWith("_"+store.me));save();showBoard();renderHome();
 });
 function readHash(){
-  const h=location.hash||"",m=/[#&]r=([^&]+)/.exec(h),g=liveOn&&/[#&]g=([^&]+)/.exec(h),k=liveOn&&/[#&]k=([^&]+)/.exec(h);
+  const h=location.hash||"",m=/[#&]r=([^&]+)/.exec(h),g=liveOn&&/[#&]g=([^&]+)/.exec(h),k=/[#&]k=([^&]+)/.exec(h);
   if(!m&&!g&&!k)return false;
   try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
-  if(k){adoptKey(k[1]).then(t=>{if(t){$("notice").textContent=t;$("notice").hidden=false}});return true}
+  if(k){moveIn(k[1]).then(t=>{if(t){$("notice").textContent=t;$("notice").hidden=false}});return true}
   if(g&&readGroup(g[1]))meetGroup(readGroup(g[1]));
   if(!m)return true;
   let code=m[1];try{code=decodeURIComponent(code)}catch(e){}
@@ -1363,9 +1397,16 @@ function openWho(){
   whoNews();
   $("whoName").value="";askName(null);
   list.textContent="";
-  for(const p of new Set([...Object.keys(REGULARS),...store.mine])){
-    if(!nameOf(p))continue;
+  const here=store.mine.filter(nameOf);$("whoOr").hidden=!here.length;
+  for(const p of here){
     const b=el("button","",nameOf(p));b.type="button";b.style.background=colorOf(p);b.addEventListener("click",()=>enter(p));list.appendChild(b);
+  }
+  // Two small dots for the first two players. One tap shows the name, a second signs in.
+  const eggs=$("eggs");eggs.textContent="";
+  for(const p of Object.keys(FIRST)){
+    if(here.includes(p))continue;
+    const b=el("button"),dot=el("i");b.type="button";b.setAttribute("aria-label",FIRST[p]);dot.style.background=colorOf(p);b.appendChild(dot);
+    b.addEventListener("click",()=>{if(b.className)enter(learn(FIRST[p]));else{b.className="on";b.style.color=colorOf(p);b.appendChild(document.createTextNode(FIRST[p]))}});eggs.appendChild(b);
   }
   $("whoBack").hidden=!store.me;
   $("who").hidden=false;$("home").inert=true;
