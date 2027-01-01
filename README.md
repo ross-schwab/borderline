@@ -3,7 +3,7 @@
 A daily country-finding game for phones. Everyone gets the same ten countries from around the world each day. Free, with no sign up.
 
 - `index.html` is the whole game, with the maps built in. It works on any static web host.
-- `supabase/schema.sql` is the optional live scoreboard.
+- `supabase/schema.sql` is the live scoreboard's database.
 - `icon-*.png`, `manifest.webmanifest` and `sw.js` are optional extras: a Home Screen icon and offline play.
 
 ## The daily
@@ -14,16 +14,15 @@ Practice, full runs, the explore maps and the last seven puzzles are open to eve
 
 ## Playing with friends
 
-Without the live scoreboard, results travel by link. A shared link holds every result the sender has for that day, up to 20. The results sit after the `#`, so they are never sent to the web host. Links from earlier versions still work.
+Results can travel by link. A shared link holds every result the sender has for that day, up to 20. The results sit after the `#`, so they are never sent to the web host. Links from earlier versions still work.
 
-With it, players start private groups and results show up by themselves. A player is a random key kept on their phone; the database stores only its SHA-256.
+Players can also start private live groups, where results show up by themselves. A player is a random key kept on their phone; the database stores only its SHA-256.
 
-## Turning on the live scoreboard
+## The live scoreboard
 
-1. Create a project at supabase.com. The free tier is enough to start.
-2. Open the SQL editor, paste in all of `supabase/schema.sql`, and run it. It is safe to run again.
-3. In the project's API settings, copy the project URL and the publishable key (`sb_publishable_...`). Never use the secret key.
-4. In `index.html`, find `const LIVE={url:"",key:""}` and fill in both.
+It runs on the `borderline` project in Supabase. The address and public key sit in `const LIVE=...` in `index.html`; emptying both turns it off, and results go back to travelling by link.
+
+To move it to another project, run all of `supabase/schema.sql` in that project's SQL editor (safe to run again), then put its URL and publishable key (`sb_publishable_...`) in `LIVE`. Never use the secret key. Supabase's security page warns that the nine `bl_` functions can be called without signing in. That is the design: they are the only way in, and each one checks the player's private key.
 
 ## The numbers
 
